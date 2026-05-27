@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contrato de locación · Vendimia Propiedades</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-alt: #f7f6f2;
+  --bg-soft: #eef2f7;
+  --text: #1c1c1a;
+  --text-muted: #6b6a64;
+  --text-soft: #9a9994;
+  --border: rgba(0,0,0,0.10);
+  --border-strong: rgba(0,0,0,0.18);
+  --accent: #185FA5;
+  --accent-soft: #E6F1FB;
+  --accent-strong: #0C447C;
+  --success: #3B6D11;
+  --warn: #854F0B;
+  --warn-soft: #FAEEDA;
+  --danger: #A32D2D;
+  --radius: 8px;
+  --radius-lg: 12px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg-alt);
+}
+.app { max-width: 920px; margin: 0 auto; padding: 0 16px 96px; }
+header.top {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 16px; margin: 0 -16px 24px;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+header.top h1 {
+  font-size: 16px; font-weight: 600; margin: 0;
+  flex: 1 1 240px; min-width: 0;
+}
+header.top h1 .sub {
+  display: block; font-size: 12px; font-weight: 400;
+  color: var(--text-muted); margin-top: 2px;
+}
+.progress { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.progress-bar { width: 110px; height: 6px; background: var(--bg-soft); border-radius: 999px; overflow: hidden; }
+.progress-bar > div { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s; }
+.actions { display: flex; gap: 6px; flex-wrap: wrap; }
+button {
+  font: inherit; cursor: pointer;
+  border: 1px solid var(--border-strong); background: var(--bg); color: var(--text);
+  padding: 6px 12px; border-radius: var(--radius); font-size: 13px;
+  transition: background 0.12s, border-color 0.12s, transform 0.06s;
+}
+button:hover { background: var(--bg-soft); border-color: var(--text-soft); }
+button:active { transform: translateY(1px); }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 500; }
+button.primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+button.primary:disabled { background: var(--text-soft); border-color: var(--text-soft); cursor: not-allowed; }
+button.ghost { background: transparent; border-color: var(--border); }
+button.danger { border-color: rgba(163,45,45,0.4); color: var(--danger); }
+button.danger:hover { background: rgba(163,45,45,0.06); }
+.save-indicator { font-size: 11px; color: var(--text-muted); width: 100%; text-align: right; margin-top: -4px; }
+.save-indicator.saved { color: var(--success); }
+section.card {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); margin-bottom: 12px; overflow: hidden;
+}
+section.card > .hdr {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px; background: var(--bg); cursor: pointer; user-select: none;
+  border-bottom: 1px solid transparent; transition: background 0.12s;
+}
+section.card > .hdr:hover { background: var(--bg-soft); }
+section.card.open > .hdr { border-bottom-color: var(--border); }
+section.card > .hdr .ic {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent-strong);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+section.card > .hdr .ic svg { width: 16px; height: 16px; }
+section.card > .hdr h2 { font-size: 14px; font-weight: 600; margin: 0; flex: 1; }
+section.card > .hdr .count { font-size: 12px; color: var(--text-muted); margin-right: 6px; }
+section.card > .hdr .chev { transition: transform 0.18s; color: var(--text-muted); }
+section.card.open > .hdr .chev { transform: rotate(180deg); }
+section.card > .body { display: none; padding: 16px; border-top: 1px solid var(--border); }
+section.card.open > .body { display: block; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px 16px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field.full { grid-column: 1 / -1; }
+.field label { font-size: 12px; font-weight: 500; color: var(--text); }
+.field input, .field textarea, .field select {
+  font: inherit; font-size: 13px; padding: 8px 10px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius);
+  background: var(--bg); color: var(--text); width: 100%;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.field input:focus, .field textarea:focus, .field select:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(24,95,165,0.12);
+}
+.field textarea { resize: vertical; min-height: 80px; font-family: inherit; }
+.field .help { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+.field .error { font-size: 11px; color: var(--danger); line-height: 1.4; display: none; }
+.field.has-error .error { display: block; }
+.field.has-error input,
+.field.has-error textarea { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(163,45,45,0.10); }
+.field.has-error label::after { content: "!"; color: var(--danger); margin-left: 6px; font-size: 11px; font-weight: 700; }
+.field.filled:not(.has-error) label::after { content: "✓"; color: var(--success); margin-left: 6px; font-size: 11px; }
+.garante-block {
+  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px; margin-bottom: 12px; background: var(--bg-alt);
+}
+.garante-block .gh { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.garante-block .gh h3 { font-size: 13px; margin: 0; font-weight: 600; flex: 1; }
+.garantes-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding-top: 4px; }
+.empty-garantes { font-size: 12px; color: var(--text-muted); font-style: italic; padding: 8px 0; }
+.tip {
+  font-size: 12px; color: var(--text-muted);
+  padding: 8px 12px; background: var(--accent-soft);
+  border-radius: var(--radius); margin-bottom: 12px;
+  display: flex; gap: 8px; align-items: flex-start;
+}
+.tip svg { flex-shrink: 0; margin-top: 2px; color: var(--accent-strong); }
+.modal-bg {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px; z-index: 100;
+}
+.modal {
+  background: var(--bg); border-radius: var(--radius-lg);
+  max-width: 480px; width: 100%; padding: 20px 22px;
+}
+.modal h2 { font-size: 16px; margin: 0 0 10px; }
+.modal p { font-size: 13px; color: var(--text-muted); margin: 0 0 14px; }
+.modal .footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--text); color: #fff;
+  padding: 10px 18px; border-radius: var(--radius);
+  font-size: 13px; z-index: 200;
+  animation: toastIn 0.2s ease-out;
+}
+.toast.danger { background: var(--danger); }
+@keyframes toastIn { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+@media (max-width: 560px) {
+  .grid { grid-template-columns: 1fr; }
+  header.top { gap: 8px; }
+  .progress-bar { width: 80px; }
+}
+</style>
+</head>
+<body>
+<h2 class="sr-only">Formulario para generar contratos de locación habitacional. Carga los datos y descarga el .docx ya completado.</h2>
+
+<div class="app">
+  <header class="top">
+    <h1>
+      Contrato de locación
+      <span class="sub">Vendimia Propiedades · Provincia de Santa Fe</span>
+    </h1>
+    <div class="progress" title="Campos completados">
+      <span id="progress-text">0 / 0</span>
+      <div class="progress-bar"><div id="progress-fill"></div></div>
+    </div>
+    <div class="actions">
+      <button id="btn-load" class="ghost" title="Cargar datos desde un JSON exportado previamente">Cargar JSON</button>
+      <button id="btn-save-json" class="ghost" title="Descargar un archivo JSON con los datos cargados">Descargar JSON</button>
+      <button id="btn-clear" class="ghost danger" title="Borrar todos los datos">Vaciar</button>
+      <button id="btn-generate-prov" class="ghost" title="Descargar versión provisional con los datos cargados subrayados en azul (para revisión)">Descargar provisional</button>
+      <button id="btn-generate-final" class="primary" title="Descargar versión definitiva (sin marcas)">Descargar definitivo</button>
+    </div>
+    <div class="save-indicator" id="save-indicator"></div>
+  </header>
+
+  <div class="tip">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><circle cx="12" cy="16" r="0.5" fill="currentColor"/></svg>
+    <div>
+      Los datos se guardan en tu navegador. Cuando termines, descargá el contrato en una de dos versiones: <strong>provisional</strong> (con los datos cargados subrayados en azul para revisión) o <strong>definitivo</strong> (sin marcas, listo para firmar). Los campos vacíos quedan como placeholders <em>[entre corchetes]</em>.
+    </div>
+  </div>
+
+  <div id="sections"></div>
+
+  <input type="file" id="file-loader" accept="application/json" style="display:none">
+</div>
+
+<div id="modal-container"></div>
+
+<script>
+// ===========================================================================
+// CONFIGURACIÓN: campos del formulario + placeholder al que mapean en el .docx
+// ===========================================================================
+const SECTIONS = [
+  {
+    id: 'locador', title: 'Locador', icon: 'user',
+    desc: 'Datos del propietario que da en alquiler',
+    fields: [
+      { k: 'nombre_apellido',         ph: 'nombre y apellido del locador',         label: 'Nombre y apellido' },
+      { k: 'dni',                     ph: 'd.n.i. del locador',                    label: 'D.N.I.', placeholder: 'Ej: 25.123.456', validate: 'dni' },
+      { k: 'cuit',                    ph: 'CUIT del locador',                      label: 'CUIT', placeholder: 'Ej: 20-25123456-7', validate: 'cuit' },
+      { k: 'lugar_fecha_nacimiento',  ph: 'lugar y fecha de nacimiento del locador', label: 'Lugar y fecha de nacimiento', full: true, placeholder: 'Ej: Rosario, 15/03/1975' },
+      { k: 'apellido_materno',        ph: 'apellido materno del locador',          label: 'Apellido materno' },
+      { k: 'nacionalidad',            ph: 'nacionalidad del locador',              label: 'Nacionalidad', placeholder: 'Argentina' },
+      { k: 'estado_civil',            ph: 'estado civil del locador',              label: 'Estado civil' },
+      { k: 'calle',                   ph: 'domicilio calle del locador',           label: 'Domicilio: calle' },
+      { k: 'numero',                  ph: 'domicilio número del locador',          label: 'Domicilio: número' },
+      { k: 'cp',                      ph: 'domicilio código postal del locador',   label: 'Domicilio: CP', validate: 'cp' },
+      { k: 'provincia',               ph: 'domicilio provincia del locador',       label: 'Domicilio: provincia' },
+      { k: 'email',                   ph: 'correo electrónico del locador',        label: 'Correo electrónico', type: 'email', full: true, validate: 'email' },
+    ]
+  },
+  {
+    id: 'locatario', title: 'Locatario', icon: 'user',
+    desc: 'Datos del inquilino',
+    fields: [
+      { k: 'nombre_apellido',         ph: 'nombre y apellido del locatario',          label: 'Nombre y apellido' },
+      { k: 'dni',                     ph: 'd.n.i. del locatario',                     label: 'D.N.I.', validate: 'dni' },
+      { k: 'cuit',                    ph: 'CUIT del locatario',                       label: 'CUIT', validate: 'cuit' },
+      { k: 'lugar_fecha_nacimiento',  ph: 'lugar y fecha de nacimiento del locatario',label: 'Lugar y fecha de nacimiento', full: true },
+      { k: 'apellido_materno',        ph: 'apellido materno del locatario',           label: 'Apellido materno' },
+      { k: 'nacionalidad',            ph: 'nacionalidad del locatario',               label: 'Nacionalidad' },
+      { k: 'estado_civil',            ph: 'estado civil del locatario',               label: 'Estado civil' },
+      { k: 'calle',                   ph: 'domicilio calle del locatario',            label: 'Domicilio: calle' },
+      { k: 'numero',                  ph: 'domicilio número del locatario',           label: 'Domicilio: número' },
+      { k: 'cp',                      ph: 'domicilio código postal del locatario',    label: 'Domicilio: CP', validate: 'cp' },
+      { k: 'provincia',               ph: 'domicilio provincia del locatario',        label: 'Domicilio: provincia' },
+      { k: 'email',                   ph: 'correo electrónico del locatario',         label: 'Correo electrónico', type: 'email', full: true, validate: 'email' },
+    ]
+  },
+  {
+    id: 'inmueble', title: 'Inmueble alquilado', icon: 'home',
+    desc: 'Ubicación, descripción y email para descargos',
+    fields: [
+      { k: 'calle_numero',  ph: 'ubicación inmueble calle y numero', label: 'Calle y número', full: true },
+      { k: 'ciudad',        ph: 'ubicación inmueble ciudad',         label: 'Ciudad' },
+      { k: 'provincia',     ph: 'inmueble provincia',                label: 'Provincia' },
+      { k: 'descripcion',   ph: 'descripción del departamento',      label: 'Descripción del departamento', type: 'textarea', rows: 8, full: true,
+        help: 'Dependencias, instalaciones y mejoras. Ej: doble ingreso, living-comedor con parquét, cocina equipada de 4 hornallas, lavadero, baño completo, dormitorios, balcón, etc.' },
+      { k: 'casilla_email', ph: 'casilla de correo electrónico',     label: 'Casilla de email para descargos (cláusula CUARTA)', type: 'email', full: true, validate: 'email',
+        help: 'Email al que el locatario envía el descargo de inventario dentro de los 15 días hábiles' },
+    ]
+  },
+  {
+    id: 'plazo', title: 'Plazo y fechas', icon: 'calendar',
+    fields: [
+      { k: 'meses_texto',         ph: 'cifra en meses en texto del PLAZO del contrato',   label: 'Plazo (texto)', placeholder: 'Ej: treinta y seis' },
+      { k: 'meses_numero',        ph: 'cifra en meses en números del PLAZO del contrato', label: 'Plazo (número)', type: 'number', placeholder: 'Ej: 36', validate: 'integer' },
+      { k: 'fecha_inicio',        ph: 'día, mes y año de inicio del contrato',            label: 'Fecha de inicio', placeholder: 'Ej: 1 de junio de 2026' },
+      { k: 'fecha_vencimiento',   ph: 'día, mes y año de vencimiento del contrato',       label: 'Fecha de vencimiento', placeholder: 'Ej: 31 de mayo de 2029' },
+    ]
+  },
+  {
+    id: 'precio', title: 'Precio y forma de pago', icon: 'cash',
+    fields: [
+      { k: 'precio_texto',  ph: 'cifra en pesos en texto',  label: 'Alquiler primeros 4 meses (texto)', full: true,
+        help: 'Incluí el signo $ o U$S. Ej: pesos cuatrocientos mil ($400.000)' },
+      { k: 'precio_numero', ph: 'cifra en pesos en números', label: 'Alquiler primeros 4 meses (número)', full: true, placeholder: 'Ej: $400.000' },
+      { k: 'banco',         ph: 'banco destinatario del pago', label: 'Banco', placeholder: 'Ej: Banco Macro' },
+      { k: 'tipo_cuenta',   ph: 'tipo de cuenta',              label: 'Tipo de cuenta', placeholder: 'Ej: Caja de Ahorro en pesos' },
+      { k: 'cbu',           ph: 'número de CBU de la cuenta destinataria del pago', label: 'CBU', full: true, placeholder: '22 dígitos', validate: 'cbu' },
+      { k: 'cuenta_num',    ph: 'tipo de cuenta y numero',     label: 'Tipo de cuenta y número', full: true, placeholder: 'Ej: Caja de Ahorro N° 0123456789' },
+    ]
+  },
+  {
+    id: 'garp', title: 'Garantía propietaria', icon: 'building',
+    desc: 'Inmueble dado en garantía y su titular',
+    fields: [
+      { k: 'inmueble_ubicacion', ph: 'ubicación del inmueble en garantía', label: 'Inmueble en garantía (calle, núm, ciudad, CP, prov)', full: true },
+      { k: 'escritura',          ph: 'número de escritura',                 label: 'Número de escritura' },
+      { k: 'registrales',        ph: 'datos registrales del inmueble en garantía', label: 'Datos registrales (tomo, folio, matrícula)' },
+      { k: 'nombre_apellido',    ph: 'nombre y apellido del propietario de la garantía', label: 'Nombre y apellido del propietario', full: true },
+      { k: 'dni',                ph: 'DNI del propietario de la garantía',  label: 'DNI', validate: 'dni' },
+      { k: 'cuit',               ph: 'CUIT del propietario de la garantía', label: 'CUIT', validate: 'cuit' },
+      { k: 'apellido_materno',   ph: 'apellido materno del propietario de la garantía', label: 'Apellido materno' },
+      { k: 'fecha_nacimiento',   ph: 'fecha de nacimiento del propietario de la garantía', label: 'Fecha de nacimiento', placeholder: 'Ej: 15/03/1965' },
+      { k: 'ciudad_nacimiento',  ph: 'ciudad y provincia de nacimiento del propietario de la garantía', label: 'Ciudad y prov. de nacimiento', full: true },
+      { k: 'nacionalidad',       ph: 'nacionalidad del propietario de la garantía',     label: 'Nacionalidad' },
+      { k: 'estado_civil',       ph: 'estado civil del propietario de la garantía',     label: 'Estado civil' },
+      { k: 'domicilio',          ph: 'domicilio del propietario de la garantía',        label: 'Domicilio real (calle, núm, CP, ciudad, prov)', full: true },
+      { k: 'email',              ph: 'correo electrónico del propietario de la garantía', label: 'Correo electrónico', type: 'email', full: true, validate: 'email' },
+      { k: 'estudio',            ph: 'resultado del estudio de la garantía',            label: 'Resultado del estudio de la garantía', type: 'textarea', rows: 4, full: true,
+        help: 'Usufructos, condóminos, gravámenes, hipotecas, embargos, inhibiciones, bien de familia, etc.' },
+    ]
+  },
+  {
+    id: 'deposito', title: 'Depósito en garantía', icon: 'coin',
+    fields: [
+      { k: 'texto',   ph: 'cifra en texto del depósito de garantía',   label: 'Depósito (texto)', full: true, help: 'Ej: pesos cuatrocientos mil' },
+      { k: 'numero',  ph: 'cifra en números del depósito de garantía', label: 'Depósito (número)', full: true, placeholder: 'Ej: $400.000' },
+    ]
+  },
+  {
+    id: 'firma', title: 'Firma y jurisdicción', icon: 'pen',
+    fields: [
+      { k: 'fecha_lugar', ph: 'fecha y lugar de la firma', label: 'Fecha y lugar de la firma', full: true,
+        placeholder: 'Ej: 26 días del mes de mayo de 2026, en la Ciudad de Rosario',
+        help: 'Determina la jurisdicción (tribunales ordinarios de la ciudad indicada)' },
+    ]
+  },
+];
+
+const GARANTE_FIELDS = [
+  { k: 'nombre_apellido',   label: 'Nombre y apellido', full: true },
+  { k: 'dni',               label: 'DNI', validate: 'dni' },
+  { k: 'cuit',              label: 'CUIT', validate: 'cuit' },
+  { k: 'apellido_materno',  label: 'Apellido materno' },
+  { k: 'fecha_nacimiento',  label: 'Fecha de nacimiento', placeholder: 'Ej: 15/03/1980' },
+  { k: 'ciudad_nacimiento', label: 'Ciudad y prov. de nacimiento', full: true },
+  { k: 'nacionalidad',      label: 'Nacionalidad' },
+  { k: 'estado_civil',      label: 'Estado civil' },
+  { k: 'domicilio',         label: 'Domicilio (calle, núm, CP, ciudad, prov)', full: true },
+  { k: 'email',             label: 'Correo electrónico', type: 'email', full: true, validate: 'email' },
+];
+
+// Para cada campo del garante N, el placeholder del .docx
+function garantePlaceholder(n, k) {
+  const map = {
+    nombre_apellido:   `nombre y apellido del garante ${n}`,
+    dni:               `DNI del garante ${n}`,
+    cuit:              `CUIT del garante ${n}`,
+    apellido_materno:  `apellido materno del garante ${n}`,
+    fecha_nacimiento:  `fecha de nacimiento del garante ${n}`,
+    ciudad_nacimiento: `ciudad y provincia de nacimiento del garante ${n}`,
+    nacionalidad:      `nacionalidad del garante ${n}`,
+    estado_civil:      `estado civil del garante ${n}`,
+    domicilio:         `domicilio del garante ${n}`,
+    email:             `correo electrónico del garante ${n}`,
+  };
+  return map[k];
+}
+
+const ICONS = {
+  user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>',
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg>',
+  calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/></svg>',
+  cash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>',
+  building: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="1"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6z"/></svg>',
+  coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><polyline points="6 9 12 15 18 9"/></svg>',
+};
+
+const STORAGE_KEY = 'vendimia_contrato_v2';
+
+// ---------------------------------------------------------------------------
+// Validadores y formateadores por tipo de campo
+// ---------------------------------------------------------------------------
+const VALIDATORS = {
+  dni: {
+    test: v => {
+      const d = String(v||'').replace(/\D/g, '');
+      if (!d) return null;
+      if (d.length < 7 || d.length > 8) return 'El DNI debe tener 7 u 8 dígitos';
+      return null;
+    },
+    format: v => {
+      const d = String(v||'').replace(/\D/g, '').slice(0, 8);
+      if (d.length <= 3) return d;
+      if (d.length <= 6) return d.slice(0, -3) + '.' + d.slice(-3);
+      if (d.length === 7) return d[0] + '.' + d.slice(1,4) + '.' + d.slice(4);
+      return d.slice(0,2) + '.' + d.slice(2,5) + '.' + d.slice(5);
+    }
+  },
+  cuit: {
+    test: v => {
+      const d = String(v||'').replace(/\D/g, '');
+      if (!d) return null;
+      if (d.length !== 11) return 'El CUIT/CUIL debe tener 11 dígitos';
+      // Validación del dígito verificador (algoritmo oficial AFIP)
+      const mult = [5,4,3,2,7,6,5,4,3,2];
+      let sum = 0;
+      for (let i = 0; i < 10; i++) sum += parseInt(d[i], 10) * mult[i];
+      let dv = 11 - (sum % 11);
+      if (dv === 11) dv = 0;
+      else if (dv === 10) dv = 9;
+      if (dv !== parseInt(d[10], 10)) return 'El dígito verificador del CUIT no es válido';
+      return null;
+    },
+    format: v => {
+      const d = String(v||'').replace(/\D/g, '').slice(0, 11);
+      if (d.length <= 2) return d;
+      if (d.length <= 10) return d.slice(0,2) + '-' + d.slice(2);
+      return d.slice(0,2) + '-' + d.slice(2,10) + '-' + d.slice(10);
+    }
+  },
+  cbu: {
+    test: v => {
+      const d = String(v||'').replace(/\D/g, '');
+      if (!d) return null;
+      if (d.length !== 22) return 'El CBU debe tener 22 dígitos';
+      return null;
+    },
+    format: v => String(v||'').replace(/\D/g, '').slice(0, 22)
+  },
+  email: {
+    test: v => {
+      const s = String(v||'').trim();
+      if (!s) return null;
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? null : 'Formato de email inválido';
+    },
+    format: v => String(v||'').trim()
+  },
+  integer: {
+    test: v => {
+      const s = String(v||'').trim();
+      if (!s) return null;
+      return /^\d+$/.test(s) ? null : 'Debe ser un número entero (solo dígitos)';
+    },
+    format: v => String(v||'').replace(/\D/g, '')
+  },
+  cp: {
+    test: v => {
+      const s = String(v||'').trim();
+      if (!s) return null;
+      if (!/^[A-Z]?\d{4}[A-Z]{0,3}$/i.test(s)) return 'CP inválido (ej: 2000 o S2000ABC)';
+      return null;
+    },
+    format: v => String(v||'').trim().toUpperCase()
+  }
+};
+
+function getValidator(type) { return VALIDATORS[type] || null; }
+
+// ---------------------------------------------------------------------------
+// Estado y persistencia
+// ---------------------------------------------------------------------------
+let data = loadFromStorage() || { sections: {}, garantes: [] };
+SECTIONS.forEach(s => { if (!data.sections[s.id]) data.sections[s.id] = {}; });
+if (!Array.isArray(data.garantes)) data.garantes = [];
+
+function loadFromStorage() {
+  try { const raw = localStorage.getItem(STORAGE_KEY); return raw ? JSON.parse(raw) : null; }
+  catch (e) { return null; }
+}
+function saveToStorage() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); flashSaved(); }
+  catch (e) { console.warn(e); }
+}
+let saveTimeout;
+function debouncedSave() { clearTimeout(saveTimeout); saveTimeout = setTimeout(saveToStorage, 350); }
+function flashSaved() {
+  const ind = document.getElementById('save-indicator');
+  ind.textContent = 'Guardado · ' + new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  ind.classList.add('saved');
+  clearTimeout(flashSaved._t);
+  flashSaved._t = setTimeout(() => ind.classList.remove('saved'), 1500);
+}
+
+// ---------------------------------------------------------------------------
+// Render del formulario
+// ---------------------------------------------------------------------------
+function renderField(sectionId, field, value, idPrefix) {
+  const id = (idPrefix || sectionId) + '__' + field.k;
+  const v = field.validate ? getValidator(field.validate) : null;
+  const formatted = v ? v.format(value || '') : (value || '');
+  const hasValue = formatted && String(formatted).trim();
+  const errMsg = v && hasValue ? v.test(formatted) : null;
+  let fclass = 'field' + (field.full ? ' full' : '');
+  if (hasValue) fclass += ' filled';
+  if (errMsg) fclass += ' has-error';
+  const type = field.type || 'text';
+  const ph = field.placeholder ? ` placeholder="${escapeAttr(field.placeholder)}"` : '';
+  const valAttr = field.validate ? ` data-validate="${escapeAttr(field.validate)}"` : '';
+  const inputMode = (field.validate === 'dni' || field.validate === 'cuit' || field.validate === 'cbu' || field.validate === 'integer') ? ' inputmode="numeric"' : '';
+  let input;
+  if (type === 'textarea') {
+    input = `<textarea id="${id}"${valAttr} rows="${field.rows || 4}"${ph}>${escapeHtml(formatted || '')}</textarea>`;
+  } else {
+    input = `<input id="${id}" type="${type}"${valAttr}${inputMode} value="${escapeAttr(formatted || '')}"${ph}>`;
+  }
+  const help = field.help ? `<span class="help">${escapeHtml(field.help)}</span>` : '';
+  const err = `<span class="error">${escapeHtml(errMsg || '')}</span>`;
+  return `<div class="${fclass}" data-field-wrap="${id}"><label for="${id}">${escapeHtml(field.label)}</label>${input}${help}${err}</div>`;
+}
+
+function renderSection(s) {
+  const sd = data.sections[s.id] || {};
+  const total = s.fields.length;
+  const filled = s.fields.filter(f => sd[f.k] && String(sd[f.k]).trim()).length;
+  const desc = s.desc ? ` <span style="font-weight:400; color:var(--text-muted); font-size:12px;">· ${escapeHtml(s.desc)}</span>` : '';
+  return `
+    <section class="card" id="sec-${s.id}">
+      <div class="hdr" onclick="toggleSection('${s.id}')">
+        <div class="ic">${ICONS[s.icon] || ''}</div>
+        <h2>${escapeHtml(s.title)}${desc}</h2>
+        <span class="count" id="count-${s.id}">${filled} / ${total}</span>
+        <span class="chev">${ICONS.chev}</span>
+      </div>
+      <div class="body">
+        <div class="grid">${s.fields.map(f => renderField(s.id, f, sd[f.k])).join('')}</div>
+      </div>
+    </section>`;
+}
+
+function renderGarantesSection() {
+  const gs = data.garantes || [];
+  const max = 3;
+  let blocks;
+  if (gs.length === 0) {
+    blocks = `<div class="empty-garantes">Sin garantes personales cargados. Hacé clic en "Agregar garante" (máximo ${max}). Los bloques de garantes no cargados se eliminarán automáticamente del contrato final.</div>`;
+  } else {
+    blocks = gs.map((g, i) => {
+      const total = GARANTE_FIELDS.length;
+      const filled = GARANTE_FIELDS.filter(f => g[f.k] && String(g[f.k]).trim()).length;
+      return `
+        <div class="garante-block">
+          <div class="gh">
+            <h3>Garante ${i + 1}</h3>
+            <span class="count">${filled} / ${total}</span>
+            <button class="ghost danger" type="button" onclick="removeGarante(${i})">${ICONS.trash}<span style="margin-left:4px;">Quitar</span></button>
+          </div>
+          <div class="grid">${GARANTE_FIELDS.map(f => renderField('garantes', f, g[f.k], 'garante_' + i)).join('')}</div>
+        </div>`;
+    }).join('');
+  }
+  const totalAll = GARANTE_FIELDS.length * gs.length;
+  const filledAll = gs.reduce((a, g) => a + GARANTE_FIELDS.filter(f => g[f.k] && String(g[f.k]).trim()).length, 0);
+  return `
+    <section class="card" id="sec-garantes">
+      <div class="hdr" onclick="toggleSection('garantes')">
+        <div class="ic">${ICONS.shield}</div>
+        <h2>Garantes personales <span style="font-weight:400; color:var(--text-muted); font-size:12px;">· Fiadores solidarios (0 a ${max})</span></h2>
+        <span class="count" id="count-garantes">${gs.length} ${gs.length === 1 ? 'garante' : 'garantes'} · ${filledAll}/${totalAll}</span>
+        <span class="chev">${ICONS.chev}</span>
+      </div>
+      <div class="body">
+        ${blocks}
+        <div class="garantes-controls">
+          <button type="button" class="ghost" onclick="addGarante()" ${gs.length >= max ? 'disabled' : ''}>${ICONS.plus}<span style="margin-left:4px;">Agregar garante</span></button>
+          <span style="font-size:11px; color:var(--text-muted);">Hasta ${max} garantes.</span>
+        </div>
+      </div>
+    </section>`;
+}
+
+function renderAll() {
+  const container = document.getElementById('sections');
+  const openIds = new Set(Array.from(document.querySelectorAll('section.card.open')).map(s => s.id));
+  let html = '';
+  for (const s of SECTIONS) {
+    html += renderSection(s);
+    if (s.id === 'garp') html += renderGarantesSection();
+  }
+  container.innerHTML = html;
+  if (openIds.size === 0) document.getElementById('sec-locador').classList.add('open');
+  else openIds.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('open'); });
+  attachInputListeners();
+  updateProgress();
+}
+
+function toggleSection(id) { const el = document.getElementById('sec-' + id); if (el) el.classList.toggle('open'); }
+
+function attachInputListeners() {
+  document.querySelectorAll('section.card input, section.card textarea').forEach(el => {
+    el.addEventListener('input', onInput);
+    el.addEventListener('blur', () => { autoFormat(el); validateField(el); updateFilledMark(el); });
+  });
+}
+
+function autoFormat(el) {
+  const type = el.dataset.validate;
+  if (!type) return;
+  const v = getValidator(type);
+  if (!v) return;
+  const formatted = v.format(el.value);
+  if (formatted !== el.value) {
+    el.value = formatted;
+    // Guardar el valor formateado en data
+    persistValue(el);
+  }
+}
+
+function validateField(el) {
+  const wrap = el.closest('[data-field-wrap]');
+  if (!wrap) return;
+  const type = el.dataset.validate;
+  if (!type) { wrap.classList.remove('has-error'); return; }
+  const v = getValidator(type);
+  if (!v) { wrap.classList.remove('has-error'); return; }
+  const err = v.test(el.value);
+  const errEl = wrap.querySelector('.error');
+  if (err && el.value.trim()) {
+    wrap.classList.add('has-error');
+    if (errEl) errEl.textContent = err;
+  } else {
+    wrap.classList.remove('has-error');
+    if (errEl) errEl.textContent = '';
+  }
+}
+
+function persistValue(el) {
+  const id = el.id, val = el.value;
+  if (id.startsWith('garante_')) {
+    const m = id.match(/^garante_(\d+)__(.+)$/);
+    if (m) {
+      const idx = parseInt(m[1], 10), k = m[2];
+      if (!data.garantes[idx]) data.garantes[idx] = {};
+      data.garantes[idx][k] = val;
+    }
+  } else {
+    const parts = id.split('__');
+    if (parts.length >= 2) {
+      const sec = parts[0], k = parts.slice(1).join('__');
+      if (!data.sections[sec]) data.sections[sec] = {};
+      data.sections[sec][k] = val;
+    }
+  }
+}
+
+function onInput(e) {
+  persistValue(e.target);
+  // Mientras escribe, solo limpio el error si estaba marcado (no formateo ni revalido en cada tecla)
+  const wrap = e.target.closest('[data-field-wrap]');
+  if (wrap && wrap.classList.contains('has-error')) {
+    const type = e.target.dataset.validate;
+    if (type) {
+      const v = getValidator(type);
+      if (v) {
+        const err = v.test(e.target.value);
+        if (!err) {
+          wrap.classList.remove('has-error');
+          const errEl = wrap.querySelector('.error');
+          if (errEl) errEl.textContent = '';
+        }
+      }
+    }
+  }
+  updateFilledMark(e.target);
+  updateProgress();
+  debouncedSave();
+}
+
+function updateFilledMark(el) {
+  const wrap = el.closest('[data-field-wrap]');
+  if (wrap) wrap.classList.toggle('filled', !!el.value.trim());
+}
+
+function updateProgress() {
+  let total = 0, filled = 0;
+  for (const s of SECTIONS) {
+    const sd = data.sections[s.id] || {};
+    total += s.fields.length;
+    const f = s.fields.filter(f => sd[f.k] && String(sd[f.k]).trim()).length;
+    filled += f;
+    const cnt = document.getElementById('count-' + s.id);
+    if (cnt) cnt.textContent = `${f} / ${s.fields.length}`;
+  }
+  const gT = GARANTE_FIELDS.length * data.garantes.length;
+  const gF = data.garantes.reduce((a, g) => a + GARANTE_FIELDS.filter(f => g[f.k] && String(g[f.k]).trim()).length, 0);
+  total += gT; filled += gF;
+  const cntG = document.getElementById('count-garantes');
+  if (cntG) cntG.textContent = `${data.garantes.length} ${data.garantes.length === 1 ? 'garante' : 'garantes'} · ${gF}/${gT}`;
+  document.getElementById('progress-text').textContent = `${filled} / ${total}`;
+  document.getElementById('progress-fill').style.width = total === 0 ? '0%' : (filled / total * 100).toFixed(1) + '%';
+}
+
+function addGarante() {
+  if (data.garantes.length >= 3) return;
+  data.garantes.push({});
+  renderAll();
+  document.getElementById('sec-garantes').classList.add('open');
+  saveToStorage();
+}
+function removeGarante(i) {
+  if (!confirm(`¿Quitar el Garante ${i + 1}?`)) return;
+  data.garantes.splice(i, 1);
+  renderAll();
+  document.getElementById('sec-garantes').classList.add('open');
+  saveToStorage();
+}
+
+// ---------------------------------------------------------------------------
+// Acciones: cargar / guardar / limpiar
+// ---------------------------------------------------------------------------
+document.getElementById('btn-clear').addEventListener('click', () => {
+  if (!confirm('¿Borrar TODOS los datos del formulario?')) return;
+  data = { sections: {}, garantes: [] };
+  SECTIONS.forEach(s => data.sections[s.id] = {});
+  saveToStorage(); renderAll();
+  toast('Formulario vaciado');
+});
+
+document.getElementById('btn-save-json').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const ts = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+  a.href = url;
+  a.download = `contrato-datos-${ts}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+  toast('JSON descargado');
+});
+
+document.getElementById('btn-load').addEventListener('click', () => document.getElementById('file-loader').click());
+document.getElementById('file-loader').addEventListener('change', (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (typeof parsed !== 'object' || !parsed.sections) throw new Error('Estructura inválida');
+      data = parsed;
+      SECTIONS.forEach(s => { if (!data.sections[s.id]) data.sections[s.id] = {}; });
+      if (!Array.isArray(data.garantes)) data.garantes = [];
+      saveToStorage(); renderAll();
+      toast('Datos cargados');
+    } catch (err) { alert('No pude leer el archivo: ' + err.message); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+// ---------------------------------------------------------------------------
+// Generación del .docx
+// ---------------------------------------------------------------------------
+async function handleGenerate(mode) {
+  const btnId = mode === 'provisional' ? 'btn-generate-prov' : 'btn-generate-final';
+  const btn = document.getElementById(btnId);
+  const orig = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Generando…';
+  try {
+    await generateDocx(mode);
+  } catch (err) {
+    console.error(err);
+    toast('Error generando el contrato: ' + err.message, true);
+  } finally {
+    btn.disabled = false; btn.textContent = orig;
+  }
+}
+document.getElementById('btn-generate-prov').addEventListener('click', () => handleGenerate('provisional'));
+document.getElementById('btn-generate-final').addEventListener('click', () => handleGenerate('final'));
+
+function formatAddress(calle, numero, cp, provincia, ciudad) {
+  // Para locador / locatario (4 campos: calle, número, CP, provincia)
+  const parts = [];
+  if (calle || numero) parts.push([calle, numero].filter(Boolean).join(' '));
+  if (cp) parts.push('CP ' + cp);
+  if (ciudad) parts.push(ciudad);
+  if (provincia) parts.push(provincia);
+  return parts.join(', ');
+}
+
+function buildReplacements() {
+  // Devuelve un objeto { 'placeholder text': 'valor' }
+  const r = {};
+  for (const s of SECTIONS) {
+    const sd = data.sections[s.id] || {};
+    for (const f of s.fields) {
+      const v = sd[f.k];
+      if (v && String(v).trim()) r[f.ph] = String(v);
+    }
+  }
+  // Derivados — locador
+  const loc = data.sections.locador || {};
+  if (loc.nombre_apellido) r['nombre completo del locador'] = loc.nombre_apellido;
+  const locAddr = formatAddress(loc.calle, loc.numero, loc.cp, loc.provincia);
+  if (locAddr) r['domicilio completo del locador'] = locAddr;
+  // Derivados — locatario (placeholders con "de la" porque el original tiene esa rareza)
+  const lct = data.sections.locatario || {};
+  if (lct.nombre_apellido) r['nombre completo del locatario'] = lct.nombre_apellido;
+  const lctAddr = formatAddress(lct.calle, lct.numero, lct.cp, lct.provincia);
+  if (lctAddr) r['domicilio completo de la locatario'] = lctAddr;
+  if (lct.email) r['correo electrónico de la locatario'] = lct.email;
+  // Derivados — propietario de la garantía
+  const garp = data.sections.garp || {};
+  if (garp.nombre_apellido) r['nombre completo del garante propietario'] = garp.nombre_apellido;
+  if (garp.domicilio) r['domicilio completo del garante propietario'] = garp.domicilio;
+  if (garp.email) r['correo electrónico del garante propietario'] = garp.email;
+  // Garantes 1, 2, 3
+  data.garantes.forEach((g, i) => {
+    const n = i + 1;
+    for (const f of GARANTE_FIELDS) {
+      const v = g[f.k];
+      if (v && String(v).trim()) r[garantePlaceholder(n, f.k)] = String(v);
+    }
+    if (g.nombre_apellido) r[`nombre completo del garante ${n}`] = g.nombre_apellido;
+    if (g.domicilio) r[`domicilio completo del garante ${n}`] = g.domicilio;
+    if (g.email) r[`correo electrónico del garante ${n}`] = g.email;
+  });
+  return r;
+}
+
+function xmlEscape(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function removeGaranteFromXml(xml, n) {
+  // Elimina el bloque "---------- EL GARANTE n: ... [correo electrónico del garante n]. "
+  // de la cláusula 8.2, y el párrafo <w:p> que contiene "EL GARANTE n " de domicilios
+  // legales. Usamos [\s\S] en lugar de . porque JS regex no es dotall por defecto.
+
+  // 1) Bloque de 8.2 — termina justo después del placeholder de correo del garante N
+  const blockRe = new RegExp(
+    `---------- EL GARANTE ${n}: [\\s\\S]*?\\[correo electrónico del garante ${n}\\]\\. `,
+    'g'
+  );
+  xml = xml.replace(blockRe, '');
+
+  // 2) Párrafo entero <w:p>...EL GARANTE n ...</w:p> en DÉCIMO SEXTA
+  const pRe = new RegExp(
+    `<w:p [^>]*>(?:(?!</w:p>)[\\s\\S])*?EL GARANTE ${n} (?:(?!</w:p>)[\\s\\S])*?</w:p>`,
+    'g'
+  );
+  xml = xml.replace(pRe, '');
+
+  return xml;
+}
+
+// Construye el reemplazo XML para un valor.
+// - mode 'final': solo texto plano (mantiene el run actual).
+// - mode 'provisional': cierra el run actual, abre uno azul subrayado con el valor,
+//   y abre un nuevo run normal para que el texto que sigue tenga formato regular.
+function buildXmlReplacement(value, mode) {
+  const escaped = xmlEscape(value);
+  if (mode !== 'provisional') return escaped;
+  const RPR_HL = '<w:rPr>'
+    + '<w:rFonts w:ascii="Arial" w:eastAsia="Arial" w:hAnsi="Arial" w:cs="Arial"/>'
+    + '<w:color w:val="2E5BBA"/>'
+    + '<w:u w:val="single"/>'
+    + '</w:rPr>';
+  const RPR_DEFAULT = '<w:rPr>'
+    + '<w:rFonts w:ascii="Arial" w:eastAsia="Arial" w:hAnsi="Arial" w:cs="Arial"/>'
+    + '<w:color w:val="000000" w:themeColor="text1"/>'
+    + '</w:rPr>';
+  return '</w:t></w:r>'
+    + '<w:r>' + RPR_HL + '<w:t xml:space="preserve">' + escaped + '</w:t></w:r>'
+    + '<w:r>' + RPR_DEFAULT + '<w:t xml:space="preserve">';
+}
+
+async function generateDocx(mode) {
+  mode = mode || 'final';
+  // Antes de generar, validar y advertir si hay errores
+  const errors = [];
+  document.querySelectorAll('section.card input, section.card textarea').forEach(el => {
+    autoFormat(el);
+    validateField(el);
+    const wrap = el.closest('[data-field-wrap]');
+    if (wrap && wrap.classList.contains('has-error')) {
+      const lbl = wrap.querySelector('label');
+      errors.push(lbl ? lbl.textContent.replace(/[!✓]\s*$/, '').trim() : el.id);
+    }
+  });
+  if (errors.length > 0) {
+    const proceed = confirm(
+      'Hay ' + errors.length + ' campo(s) con errores de validación:\n\n' +
+      errors.slice(0, 8).join('\n') + (errors.length > 8 ? '\n…' : '') +
+      '\n\n¿Querés generar el contrato de todos modos?'
+    );
+    if (!proceed) return;
+  }
+
+  // 1. Cargar el template
+  const resp = await fetch('contrato-modelo.docx');
+  if (!resp.ok) throw new Error('No pude descargar el contrato modelo (HTTP ' + resp.status + ')');
+  const buf = await resp.arrayBuffer();
+  const zip = await JSZip.loadAsync(buf);
+  let xml = await zip.file('word/document.xml').async('string');
+
+  // 2. Eliminar bloques de garantes no cargados (de 3 a 1, en ese orden)
+  const numGarantes = data.garantes.length;
+  for (let n = 3; n > numGarantes; n--) xml = removeGaranteFromXml(xml, n);
+
+  // 3. Aplicar reemplazos. Si vacío, no se reemplaza (placeholder queda visible).
+  const replacements = buildReplacements();
+  for (const [ph, val] of Object.entries(replacements)) {
+    if (!val || !String(val).trim()) continue;
+    const repl = buildXmlReplacement(String(val), mode);
+    xml = xml.split('[' + ph + ']').join(repl);
+  }
+
+  // 4. Empaquetar y descargar
+  zip.file('word/document.xml', xml);
+  const blob = await zip.generateAsync({
+    type: 'blob',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  });
+  const a = document.createElement('a');
+  const lctName = (data.sections.locatario || {}).nombre_apellido || 'locatario';
+  const slug = lctName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'locatario';
+  const ts = new Date().toISOString().slice(0, 10);
+  const prefix = mode === 'provisional' ? 'contrato-PROVISIONAL' : 'contrato';
+  a.href = URL.createObjectURL(blob);
+  a.download = `${prefix}-${slug}-${ts}.docx`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(a.href);
+  toast(mode === 'provisional' ? 'Provisional descargado · revisá los campos subrayados' : 'Contrato definitivo descargado');
+}
+
+// ---------------------------------------------------------------------------
+// Utils
+// ---------------------------------------------------------------------------
+function toast(msg, isError) {
+  const el = document.createElement('div');
+  el.className = 'toast' + (isError ? ' danger' : '');
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2800);
+}
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function escapeAttr(s) { return escapeHtml(s); }
+
+window.toggleSection = toggleSection;
+window.addGarante = addGarante;
+window.removeGarante = removeGarante;
+
+renderAll();
+if (loadFromStorage()) flashSaved();
+</script>
+</body>
+</html>
